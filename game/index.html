@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotArena — replayable duel arena for autonomous bots</title>
+<meta name="description" content="Sealed-bid delivery-order duels between deterministic bots: live arena, replay with hash, round-robin leaderboard, version comparison and a developer page. Static files, no network.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">⚔</div>
+      <div>
+        <h1>Bot<span>Arena</span></h1>
+        <p>Sealed-bid delivery duels for autonomous bots — deterministic, replayable, explainable.</p>
+      </div>
+    </div>
+    <div class="hero-stats" id="heroStats"></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="BotArena screens">
+    <button role="tab" data-screen="arena" class="tab active">🏟 Arena</button>
+    <button role="tab" data-screen="replay" class="tab">⏪ Replay</button>
+    <button role="tab" data-screen="leaderboard" class="tab">🏆 Leaderboard</button>
+    <button role="tab" data-screen="compare" class="tab">🔬 Version compare</button>
+    <button role="tab" data-screen="developer" class="tab">🧑‍💻 Developer</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ============ ARENA ============ -->
+  <section id="screen-arena" class="screen active">
+    <div class="panel controls">
+      <label>Bot A <select id="arenaBotA"></select></label>
+      <div class="vs">VS</div>
+      <label>Bot B <select id="arenaBotB"></select></label>
+      <label>Seed <input id="arenaSeed" type="text" value="arena-42" size="12"></label>
+      <button id="arenaNew" class="primary">New duel</button>
+      <button id="arenaRandom">🎲 Random seed</button>
+      <span class="hashchip" id="arenaHash" title="Short hash of the full duel log"></span>
+    </div>
+    <div id="arenaView"></div>
+    <div class="panel transport">
+      <button id="btnReset" title="Back to start">⏮</button>
+      <button id="btnBack" title="Step back">◀ Step</button>
+      <button id="btnPlay" class="primary" title="Play / pause">▶ Play</button>
+      <button id="btnFwd" title="Step forward">Step ▶</button>
+      <button id="btnEnd" title="Jump to result">⏭</button>
+      <label class="speed">Speed
+        <select id="speed"><option value="1200">0.5×</option><option value="650" selected>1×</option><option value="280">2×</option><option value="90">6×</option></select>
+      </label>
+      <input id="scrub" type="range" min="0" max="60" value="0" aria-label="Duel progress">
+      <span id="stepLabel" class="muted"></span>
+    </div>
+    <div class="panel">
+      <h2>Order timeline <span class="muted small">— 30 orders, played twice with seats swapped. Click any order to jump.</span></h2>
+      <div id="timeline" class="timeline"></div>
+      <div id="arenaLog"></div>
+    </div>
+  </section>
+
+  <!-- ============ REPLAY ============ -->
+  <section id="screen-replay" class="screen">
+    <div class="panel controls">
+      <label>Bot A <select id="replayBotA"></select></label>
+      <div class="vs">VS</div>
+      <label>Bot B <select id="replayBotB"></select></label>
+      <label>Seed <input id="replaySeed" type="text" value="arena-42" size="12"></label>
+      <button id="replayLoad" class="primary">Load replay</button>
+      <span class="hashchip" id="replayHash"></span>
+    </div>
+    <p class="muted">A replay is rebuilt from the seed alone: same seed + same bots ⇒ byte-identical duel log and the same hash.
+      Step through every order and read exactly why it was won, lost or left unfilled.</p>
+    <div id="replayView"></div>
+    <div class="panel transport">
+      <button id="rBack">◀ Step</button>
+      <input id="rScrub" type="range" min="0" max="60" value="0" aria-label="Replay progress">
+      <button id="rFwd">Step ▶</button>
+      <span id="rStepLabel" class="muted"></span>
+    </div>
+    <div class="panel"><h2>Why each order went the way it did</h2><div id="replayLog"></div></div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section id="screen-leaderboard" class="screen">
+    <div class="panel">
+      <h2>🏆 Round-robin leaderboard</h2>
+      <p class="muted" id="leagueNote"></p>
+      <div id="leagueChart"></div>
+      <div id="leagueTable"></div>
+    </div>
+    <div class="panel"><h2>Meet the bots</h2><div id="botCards" class="botcards"></div></div>
+  </section>
+
+  <!-- ============ COMPARE ============ -->
+  <section id="screen-compare" class="screen">
+    <div class="panel controls">
+      <label>Version X <select id="cmpX"></select></label>
+      <div class="vs">→</div>
+      <label>Version Y <select id="cmpY"></select></label>
+      <button id="cmpRun" class="primary">Compare</button>
+      <span class="muted small">Same 3 opponents, same 3 seeds each. Only the focal bot changes.</span>
+    </div>
+    <div id="compareView"></div>
+  </section>
+
+  <!-- ============ DEVELOPER ============ -->
+  <section id="screen-developer" class="screen">
+    <div class="grid2">
+      <div class="panel">
+        <h2>🧑‍💻 Bot interface</h2>
+        <p>A bot is one JavaScript function. It receives the visible state and returns an
+           integer bid, or <code>null</code> to pass. The engine validates every bid
+           (<code>cost &lt; bid ≤ ceiling</code>, enough capacity) and records the reason in the log.</p>
+<pre><code>// bots.js — add yours to the BOTS array
+{
+  id: 'mybot', name: 'MyBot', color: '#00c2a8',
+  tagline: 'What it does, in one line.',
+  bid(state) {
+    const o = state.order;          // { size, ceiling, cost }
+    if (state.capacityLeft &lt; o.size) return null;   // pass
+    // state also has: seed, leg, seat, orderIndex, ordersLeft,
+    // score, opponentScore, rng (seeded!), history[]
+    return o.cost + 2;              // integer bid, or null to pass
+  }
+}</code></pre>
+        <p class="muted">Use <code>state.rng()</code> — never <code>Math.random()</code> — so replays stay deterministic.
+           Rules: 30 orders per leg, two legs with seats swapped, 24 capacity per leg,
+           cost is 3 points per unit, lowest valid bid wins, seat A wins ties.</p>
+        <h3>Try a bot right here</h3>
+        <p class="muted small">Write a bid function body, then duel it against Taktik v2 on seed <code>arena-42</code>. Runs locally only.</p>
+        <textarea id="customBot" rows="6" spellcheck="false">const o = state.order;
+if (state.capacityLeft &lt; o.size) return null;
+const headroom = o.ceiling - o.cost;
+if (headroom / o.size &lt; 1.2 &amp;&amp; state.ordersLeft &gt; 6) return null;
+return Math.min(o.ceiling, o.cost + Math.max(1, Math.round(headroom * 0.7)));</textarea>
+        <button id="customRun" class="primary">Duel my bot vs Taktik v2</button>
+        <div id="customResult"></div>
+      </div>
+      <div class="panel">
+        <h2>📦 Duel log export / import</h2>
+        <p>Export the current arena duel as JSON (seed, orders, both legs, every bid and its
+           validation note, totals, hash), or import a log to inspect it in Replay.</p>
+        <button id="exportBtn" class="primary">⬇ Export current duel JSON</button>
+        <button id="copyBtn">Copy JSON</button>
+        <textarea id="logJson" rows="12" spellcheck="false" placeholder="Duel log JSON appears here on export — or paste one and import it."></textarea>
+        <button id="importBtn">Import into Replay</button>
+        <span id="importMsg" class="muted small"></span>
+        <h3>Determinism check</h3>
+        <p class="muted small">Rebuilds the arena duel from its seed twice and compares hashes.</p>
+        <button id="determinismBtn">Run determinism check</button>
+        <div id="determinismResult"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  BotArena · static files, no network requests · engine + bots are plain JavaScript shared with the Node test-suite ·
+  seed + bots fully determine every duel.
+</footer>
+
+<script src="engine.js"></script>
+<script src="bots.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

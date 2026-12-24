@@ -1,0 +1,126 @@
+/*
+ * Built-in BotArena bots. Every bot is a deterministic function:
+ *   bid(state) -> integer bid | null (pass)
+ * state: { seed, leg, seat, orderIndex, ordersLeft,
+ *          order: { size, ceiling, cost }, capacityLeft, score,
+ *          opponentScore, startCapacity, costPerUnit, rng, history }
+ * `rng` is a seeded PRNG stream (same seed + bots => same duel, always).
+ * A bid only counts if cost < bid <= ceiling and capacity suffices;
+ * the engine validates and explains every bid in the duel log.
+ */
+(function (global) {
+  'use strict';
+
+  function clampBid(state, bid) {
+    var o = state.order;
+    if (state.capacityLeft < o.size) return null;
+    bid = Math.round(bid);
+    if (bid <= o.cost) bid = o.cost + 1;
+    if (bid > o.ceiling) bid = o.ceiling;
+    return bid > o.cost ? bid : null;
+  }
+
+  var BOTS = [
+    {
+      id: 'sprint', name: 'Sprint', color: '#ff7a59',
+      tagline: 'Bids cost+1 to win volume. Fills its truck fast, earns thin margins.',
+      bid: function (s) { return clampBid(s, s.order.cost + 1); }
+    },
+    {
+      id: 'marge', name: 'Marge', color: '#ffd166',
+      tagline: 'Holds out for margin: bids near the ceiling and only wins rich orders.',
+      bid: function (s) {
+        var o = s.order;
+        if (o.ceiling - o.cost < 3) return null; // not worth the capacity
+        return clampBid(s, o.ceiling - 2);
+      }
+    },
+    {
+      id: 'taktik', name: 'Taktik v1', color: '#4cc9f0',
+      tagline: 'Adapts its margin to remaining capacity, orders left and order value density.',
+      bid: function (s) {
+        var o = s.order;
+        var headroom = o.ceiling - o.cost;
+        if (headroom <= 0) return null;
+        // Capacity pressure: how much truck is left per remaining order.
+        var perOrder = s.capacityLeft / Math.max(1, s.ordersLeft);
+        var frac = 0.45;
+        if (perOrder > 1.4) frac = 0.25;        // plenty of capacity: bid to win
+        else if (perOrder < 0.7) frac = 0.65;   // scarce: demand more margin
+        // Rich orders (high ceiling per unit) are worth bidding keener for.
+        var density = o.ceiling / o.size;
+        if (density >= 7) frac -= 0.12;
+        else if (density <= 4.5) frac += 0.12;
+        // Save scarce capacity for better orders later.
+        if (perOrder < 0.7 && headroom / o.size < 1 && s.ordersLeft > 8) return null;
+        return clampBid(s, o.cost + Math.max(1, Math.round(headroom * frac)));
+      }
+    },
+    {
+      id: 'taktik2', name: 'Taktik v2', color: '#4361ee',
+      tagline: 'Taktik, retuned after league data: capacity is scarce, so margin beats volume.',
+      bid: function (s) {
+        var o = s.order;
+        var headroom = o.ceiling - o.cost;
+        if (headroom <= 0) return null;
+        var perOrder = s.capacityLeft / Math.max(1, s.ordersLeft);
+        var frac = 0.72;
+        if (perOrder > 1.4) frac = 0.55;
+        else if (perOrder < 0.7) frac = 0.82;
+        var density = o.ceiling / o.size;
+        if (density >= 7) frac -= 0.08;
+        else if (density <= 4.5) frac += 0.08;
+        if (perOrder < 1 && headroom / o.size < 1.2 && s.ordersLeft > 6) return null;
+        // Endgame: unused capacity is worthless, bid to fill the truck.
+        if (s.ordersLeft <= 4 && s.capacityLeft >= o.size) frac = Math.min(frac, 0.3);
+        return clampBid(s, o.cost + Math.max(1, Math.round(headroom * frac)));
+      }
+    },
+    {
+      id: 'zufall', name: 'Zufall-fix', color: '#b388ff',
+      tagline: 'Seeded pseudo-random bids between cost+1 and the ceiling. Same seed, same chaos.',
+      bid: function (s) {
+        var o = s.order;
+        if (s.capacityLeft < o.size) return null;
+        if (s.rng() < 0.12) return null; // occasionally sits one out
+        var span = o.ceiling - o.cost;
+        return clampBid(s, o.cost + 1 + Math.floor(s.rng() * span));
+      }
+    },
+    {
+      id: 'sniper', name: 'Sniper', color: '#06d6a0',
+      tagline: 'Passes on thin orders, pounces only when the ceiling is rich per unit.',
+      bid: function (s) {
+        var o = s.order;
+        var headroomPerUnit = (o.ceiling - o.cost) / o.size;
+        if (headroomPerUnit < 2 && s.ordersLeft > 5) return null;
+        return clampBid(s, o.cost + Math.max(1, Math.ceil(o.size * 1.5)));
+      }
+    },
+    {
+      id: 'konstant', name: 'Konstant', color: '#f72585',
+      tagline: 'One rule, every order: cost plus a fixed margin per capacity unit.',
+      bid: function (s) {
+        return clampBid(s, s.order.cost + Math.max(1, Math.ceil(s.order.size * 1.2)));
+      }
+    },
+    {
+      id: 'sprint2', name: 'Sprint v2', color: '#fb8500',
+      tagline: 'Sprint with a brake: cost+1 early, protects capacity in the endgame.',
+      bid: function (s) {
+        var o = s.order;
+        if (s.ordersLeft <= 10 && s.capacityLeft <= 8 && o.ceiling - o.cost < 4) return null;
+        return clampBid(s, o.cost + (s.ordersLeft <= 10 ? 2 : 1));
+      }
+    }
+  ];
+
+  function botById(id) {
+    for (var i = 0; i < BOTS.length; i++) if (BOTS[i].id === id) return BOTS[i];
+    return BOTS[0];
+  }
+
+  var api = { BOTS: BOTS, botById: botById };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  global.BotArenaBots = api;
+})(typeof window !== 'undefined' ? window : globalThis);
