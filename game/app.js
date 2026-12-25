@@ -124,6 +124,19 @@
       orderHtml +
       botCard(botB, seatOf(log.botB), sb.score, sb.capacity, sb.bidInfo, done && log.winnerId === log.botB) +
       '</div>';
+
+    // Score-momentum sparkline (running A-B difference per revealed order).
+    var pts = ['0,30'], maxAbs = 10;
+    steps.slice(0, cursor).forEach(function (st) { maxAbs = Math.max(maxAbs, Math.abs(st.runningA - st.runningB)); });
+    steps.slice(0, cursor).forEach(function (st, i) {
+      pts.push(((i + 1) / 60 * 600).toFixed(1) + ',' + (30 - (st.runningA - st.runningB) / maxAbs * 26).toFixed(1));
+    });
+    viewEl.innerHTML += '<div class="panel momentum"><span class="muted small">Score momentum — ' +
+      esc(botA.name) + ' minus ' + esc(botB.name) + ' (leg break at order 30)</span>' +
+      '<svg viewBox="0 0 600 60" preserveAspectRatio="none" aria-label="Score momentum chart">' +
+      '<line x1="0" y1="30" x2="600" y2="30" stroke="#3a4560" stroke-width="1"/>' +
+      '<line x1="300" y1="4" x2="300" y2="56" stroke="#3a4560" stroke-dasharray="4 4"/>' +
+      '<polyline fill="none" stroke="' + botA.color + '" stroke-width="2.5" points="' + pts.join(' ') + '"/></svg></div>';
     return steps;
   }
 
@@ -155,8 +168,8 @@
 
   /* ---------- ARENA ---------- */
   var arena = { log: null, cursor: 0, timer: null };
-  fillBotSelect($('arenaBotA'), params.a || 'taktik2');
-  fillBotSelect($('arenaBotB'), params.b || 'sniper');
+  fillBotSelect($('arenaBotA'), params.a || 'orakel');
+  fillBotSelect($('arenaBotB'), params.b || 'taktik2');
   if (params.seed) $('arenaSeed').value = params.seed;
 
   function arenaRender() {
@@ -212,8 +225,8 @@
 
   /* ---------- REPLAY ---------- */
   var replay = { log: null, cursor: 0 };
-  fillBotSelect($('replayBotA'), params.a || 'taktik2');
-  fillBotSelect($('replayBotB'), params.b || 'sniper');
+  fillBotSelect($('replayBotA'), params.a || 'orakel');
+  fillBotSelect($('replayBotB'), params.b || 'taktik2');
   if (params.seed) $('replaySeed').value = params.seed;
   function replayRender() {
     renderDuel($('replayView'), replay.log, replay.cursor);
@@ -260,8 +273,8 @@
   }).join('');
 
   /* ---------- COMPARE ---------- */
-  fillBotSelect($('cmpX'), params.x || 'taktik');
-  fillBotSelect($('cmpY'), params.y || 'taktik2');
+  fillBotSelect($('cmpX'), params.x || 'taktik2');
+  fillBotSelect($('cmpY'), params.y || 'orakel');
   function runCompare() {
     var x = B.botById($('cmpX').value), y = B.botById($('cmpY').value);
     var preferred = ['sprint', 'marge', 'sniper', 'konstant', 'zufall'];
@@ -352,9 +365,9 @@
     try {
       var fn = new Function('state', $('customBot').value);
       var mine = { id: 'custom', name: 'YourBot', color: '#00c2a8', tagline: 'custom', bid: fn };
-      var log = E.playDuel('arena-42', mine, B.botById('taktik2'));
+      var log = E.playDuel('arena-42', mine, B.botById('orakel'));
       $('customResult').innerHTML = '<div class="why">' +
-        (log.winnerId === 'custom' ? '👑 YourBot wins ' : log.winnerId ? 'Taktik v2 wins ' : '🤝 Draw ') +
+        (log.winnerId === 'custom' ? '👑 YourBot wins ' : log.winnerId ? 'Orakel wins ' : '🤝 Draw ') +
         log.totalA + ' : ' + log.totalB + ' · hash ' + log.hash +
         '<br><span class="muted">Tip: capacity is scarce (24/leg) — margin per unit usually beats winning volume.</span></div>';
     } catch (err) {
@@ -362,5 +375,14 @@
     }
   });
 
+  document.addEventListener('keydown', function (e) {
+    if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+    if (e.key === ' ') { e.preventDefault(); $('btnPlay').click(); }
+    else if (e.key === 'ArrowRight') $('btnFwd').click();
+    else if (e.key === 'ArrowLeft') $('btnBack').click();
+    else if (e.key >= '1' && e.key <= '5') {
+      showScreen(['arena', 'replay', 'leaderboard', 'compare', 'developer'][+e.key - 1]);
+    }
+  });
   if (params.screen) showScreen(params.screen);
 })();

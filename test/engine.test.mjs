@@ -129,3 +129,17 @@ test('version comparison: same opponents/seeds, diff and changed orders', () => 
     assert.ok(ch.xOutcome !== ch.yOutcome || ch.xProfit !== ch.yProfit);
   }
 });
+
+test('Orakel: opponent-modelling EV bot tops the league on fresh seeds', () => {
+  const seeds = Array.from({ length: 20 }, (_, i) => 'fresh-' + i);
+  const table = E.leaderboard(B.BOTS, seeds);
+  assert.equal(B.BOTS.length, 9);
+  assert.equal(table[0].id, 'orakel');
+  const orakel = B.botById('orakel'), taktik2 = B.botById('taktik2');
+  let diff = 0;
+  for (const seed of seeds) {
+    const log = E.playDuel(seed, orakel, taktik2);
+    diff += log.totalA - log.totalB;
+  }
+  assert.ok(diff > 0, 'Orakel outscores Taktik v2 head-to-head, diff=' + diff);
+});

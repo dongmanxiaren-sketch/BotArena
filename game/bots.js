@@ -113,6 +113,40 @@
         return clampBid(s, o.cost + (s.ordersLeft <= 10 ? 2 : 1));
       }
     }
+,
+    {
+      id: 'orakel', name: 'Orakel', color: '#00c2a8',
+      tagline: 'Opponent-modelling EV optimiser: learns your bid habits from history, prices scarce capacity, bids the expected-value maximum.',
+      bid: function (s) {
+        var o = s.order, headroom = o.ceiling - o.cost;
+        if (headroom <= 0 || s.capacityLeft < o.size) return null;
+        // Shadow price of one capacity unit: rises as the truck empties
+        // relative to the orders still to come (tuned by round-robin search).
+        var perOrder = s.capacityLeft / Math.max(1, s.ordersLeft);
+        var lambda = 3 * Math.max(0, 1.3 - perOrder);
+        // Empirical distribution of the opponent's margin fraction so far.
+        var fracs = [];
+        (s.history || []).forEach(function (x) {
+          if (x.oppBid !== null && x.oppBid !== undefined) {
+            fracs.push((x.oppBid - 3 * x.size) / Math.max(1, x.ceiling - 3 * x.size));
+          }
+        });
+        var best = null, bestValue = 0;
+        for (var b = o.cost + 1; b <= o.ceiling; b++) {
+          var f = (b - o.cost) / headroom, pWin;
+          if (fracs.length >= 4) {
+            var above = 0;
+            fracs.forEach(function (x) { if (x > f) above++; });
+            pWin = above / fracs.length;
+          } else {
+            pWin = Math.max(0, 1 - f); // uniform prior before enough history
+          }
+          var value = (b - o.cost - lambda * o.size) * pWin;
+          if (value > bestValue) { bestValue = value; best = b; }
+        }
+        return best; // null = pass: no bid beats the capacity shadow price
+      }
+    }
   ];
 
   function botById(id) {

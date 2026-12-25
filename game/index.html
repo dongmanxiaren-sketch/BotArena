@@ -129,13 +129,13 @@
            Rules: 30 orders per leg, two legs with seats swapped, 24 capacity per leg,
            cost is 3 points per unit, lowest valid bid wins, seat A wins ties.</p>
         <h3>Try a bot right here</h3>
-        <p class="muted small">Write a bid function body, then duel it against Taktik v2 on seed <code>arena-42</code>. Runs locally only.</p>
+        <p class="muted small">Write a bid function body, then duel it against Orakel (the opponent-modelling EV bot) on seed <code>arena-42</code>. Runs locally only.</p>
         <textarea id="customBot" rows="6" spellcheck="false">const o = state.order;
 if (state.capacityLeft &lt; o.size) return null;
 const headroom = o.ceiling - o.cost;
 if (headroom / o.size &lt; 1.2 &amp;&amp; state.ordersLeft &gt; 6) return null;
 return Math.min(o.ceiling, o.cost + Math.max(1, Math.round(headroom * 0.7)));</textarea>
-        <button id="customRun" class="primary">Duel my bot vs Taktik v2</button>
+        <button id="customRun" class="primary">Duel my bot vs Orakel</button>
         <div id="customResult"></div>
       </div>
       <div class="panel">
@@ -159,7 +159,7 @@ return Math.min(o.ceiling, o.cost + Math.max(1, Math.round(headroom * 0.7)));</t
 <footer>
   BotArena · static files, no network requests · engine + bots are plain JavaScript shared with the Node test-suite ·
   seed + bots fully determine every duel.
-</footer>
+<br>Keyboard: Space play/pause · ←/→ step · 1–5 switch screens.</footer>
 
 <script src="engine.js"></script>
 <script src="bots.js"></script>

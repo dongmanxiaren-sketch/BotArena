@@ -5,7 +5,7 @@
  * browser loads offline (game/index.html at its root, no library and no
  * network request) — a replayable sealed-bid duel arena for autonomous bots
  * (live duel, seed replay, leaderboard, version comparison, developer screen;
- * 8 built-in deterministic bots).
+ * 9 built-in deterministic bots).
  *
  * Copies game/ and screenshots/ from beside this file to /output and writes
  * /output/dossier.json with the vendored make.fun library
