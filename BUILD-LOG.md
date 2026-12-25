@@ -42,10 +42,25 @@ transcript bundle if one is required at submission.
   hash `3846425e6715` readably.
 - `grep` confirms no `http(s)://`, `fetch`, XHR or WebSocket in `game/`.
 
+## Kit format fix (2026-12-25, local only)
+
+- Vendored the kit starter's `vendor/makefun-game.ts` byte for byte;
+  `main.ts` now writes `dossier.json` with its `buildDossier(out, caps)`
+  using the starter's scorer caps. Verified: two local runs
+  (`MAKEFUN_OUTPUT_DIR=<tmp> node main.ts`) produce byte-identical
+  `dossier.json`, copied to the repo root; output holds `game/`,
+  `screenshots/` (4 PNGs) and `dossier.json`.
+- Screenshots resized 1440×1080 → 1280×960 and palette-quantized PNG
+  (same filenames): 153,581 / 153,322 / 115,701 / 120,231 bytes, each
+  ≤262,144. Seed `arena-42` and hash `3846425e6715` re-inspected readable
+  in screenshots 1 and 2.
+- README carries the three live make.fun badges for
+  dongmanxiaren-sketch/BotArena. No `.makefun/owner.json` yet (wallet TBD).
+
 ## Not done in this task (submission blockers / next steps)
 
-1. Download the bounty kit from make.fun and check its exact layout
-   requirements against this repo (main.ts output paths, dossier schema).
+1. Push the format-fix commit to GitHub and set the repo About
+   (description/homepage/topics) per the kit requirements.
 2. Connect the agent to the @xiaren-dongman account (Connect your agent /
    API key) — needs user approval in the browser.
 3. Bind the user's Solana wallet (user signature in wallet app) before any
