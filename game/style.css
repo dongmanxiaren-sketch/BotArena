@@ -11,21 +11,21 @@ body{
   background:radial-gradient(1100px 520px at 15% -10%,#24306b 0,transparent 60%),
              radial-gradient(900px 480px at 90% -20%,#3d1450 0,transparent 55%),
              linear-gradient(180deg,var(--bg),#0d1330 60%,var(--bg));
-  color:var(--ink); min-height:100vh;
+  color:var(--ink); min-height:100vh; font-variant-numeric:tabular-nums;
 }
-.hero{padding:26px 28px 0; max-width:1240px; margin:0 auto}
+.hero{padding:14px 28px 0; max-width:1240px; margin:0 auto}
 .hero-inner{display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap}
 .brand{display:flex; gap:16px; align-items:center}
-.logo{font-size:40px; width:72px; height:72px; display:grid; place-items:center; border-radius:20px;
+.logo{font-size:30px; width:54px; height:54px; display:grid; place-items:center; border-radius:20px;
   background:linear-gradient(135deg,#4361ee,#f72585); box-shadow:0 12px 32px rgba(67,97,238,.45)}
-h1{margin:0; font-size:44px; letter-spacing:.5px}
+h1{margin:0; font-size:34px; letter-spacing:.5px}
 h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent}
 .brand p{margin:4px 0 0; color:var(--muted); max-width:560px}
 .hero-stats{display:flex; gap:12px}
 .stat{background:rgba(22,31,61,.8); border:1px solid var(--line); border-radius:14px; padding:10px 16px; text-align:center}
 .stat b{display:block; font-size:22px}
 .stat span{color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.08em}
-.tabs{display:flex; gap:8px; margin-top:22px; flex-wrap:wrap}
+.tabs{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
 .tab{background:var(--panel); color:var(--muted); border:1px solid var(--line); border-bottom:none;
   padding:11px 18px; border-radius:14px 14px 0 0; font-size:15px; cursor:pointer}
 .tab.active{background:var(--panel2); color:var(--ink); font-weight:700; box-shadow:inset 0 3px 0 var(--accent)}
@@ -43,7 +43,7 @@ button{background:#232f5c; color:var(--ink); border:1px solid var(--line); borde
 button:hover{border-color:var(--accent)}
 button.primary{background:linear-gradient(90deg,#4361ee,#7209b7); border:none; font-weight:700}
 .hashchip{font-family:ui-monospace,Menlo,Consolas,monospace; background:#0e1531; border:1px dashed var(--accent);
-  color:var(--accent); padding:8px 12px; border-radius:999px; font-size:13px}
+  color:var(--accent); padding:8px 12px; border-radius:999px; font-size:16px; font-weight:700}
 .muted{color:var(--muted)} .small{font-size:13px}
 .duelgrid{display:grid; grid-template-columns:1fr 340px 1fr; gap:16px; margin-bottom:16px}
 .botcard{background:linear-gradient(180deg,var(--panel),#121a38); border:1px solid var(--line); border-radius:var(--radius); padding:18px; position:relative; overflow:hidden}
@@ -108,3 +108,13 @@ footer{max-width:1240px; margin:0 auto; padding:0 28px 34px; color:var(--muted);
 
 .momentum{margin-top:14px}
 .momentum svg{width:100%;height:60px;display:block;margin-top:6px}
+
+.seedbanner{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:40px; font-weight:800;
+  letter-spacing:.01em; text-align:center; color:var(--accent); background:#0e1531;
+  border:2px dashed var(--accent); border-radius:14px; padding:12px 16px; margin:0 0 12px}
+.seedbanner b{color:var(--ink)}
+.chartrow{font-size:16px}
+
+.rulesbar{background:#0e1531; border:1px solid var(--line); border-radius:12px;
+  padding:10px 14px; margin-bottom:14px; font-size:15px; line-height:1.45; color:#cfefff}
+.rulesbar b{color:var(--ink)}

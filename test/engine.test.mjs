@@ -130,16 +130,17 @@ test('version comparison: same opponents/seeds, diff and changed orders', () => 
   }
 });
 
-test('Orakel: opponent-modelling EV bot tops the league on fresh seeds', () => {
+test('Apex: tie-aware EV bot tops the league on fresh seeds, beats Orakel head-to-head', () => {
   const seeds = Array.from({ length: 20 }, (_, i) => 'fresh-' + i);
   const table = E.leaderboard(B.BOTS, seeds);
-  assert.equal(B.BOTS.length, 9);
-  assert.equal(table[0].id, 'orakel');
-  const orakel = B.botById('orakel'), taktik2 = B.botById('taktik2');
-  let diff = 0;
+  assert.equal(B.BOTS.length, 10);
+  assert.equal(table[0].id, 'apex');
+  const apex = B.botById('apex'), orakel = B.botById('orakel');
+  let diff = 0, wins = 0;
   for (const seed of seeds) {
-    const log = E.playDuel(seed, orakel, taktik2);
+    const log = E.playDuel(seed, apex, orakel);
     diff += log.totalA - log.totalB;
+    if (log.totalA > log.totalB) wins++;
   }
-  assert.ok(diff > 0, 'Orakel outscores Taktik v2 head-to-head, diff=' + diff);
+  assert.ok(diff > 0 && wins > seeds.length / 2, 'Apex outscores Orakel head-to-head, diff=' + diff);
 });

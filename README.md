@@ -76,7 +76,8 @@ the same 12-hex-char log hash, shown on the Arena and Replay screens.
 | Zufall-fix | Seeded pseudo-random bids — same seed, same chaos |
 | Sniper | Passes thin orders, pounces when the ceiling is rich per unit |
 | Konstant | One rule every order: cost + fixed margin per unit |
-| Orakel | Opponent-modelling EV optimiser: learns rival bid habits from history, prices scarce capacity with a shadow price, bids the expected-value maximum. Tuned by round-robin search; tops the league on fresh seeds (test-verified) |
+| Orakel | Opponent-modelling EV optimiser: learns rival bid habits from history, prices scarce capacity with a shadow price, bids the expected-value maximum |
+| Apex | Orakel v2: tie-aware EV optimiser (seat A wins ties), models opponent pass rate too, harder capacity shadow price. Round-robin tuned and fresh-seed verified: tops the league, beats Orakel head-to-head (test-verified) |
 
 ## Bot interface
 
@@ -113,7 +114,7 @@ The engine validates every bid and explains rejections in the log.
 game/index.html   app shell (five screens)
 game/style.css    dark arena theme
 game/engine.js    pure deterministic duel engine (browser + Node)
-game/bots.js      9 built-in deterministic bots
+game/bots.js      10 built-in deterministic bots
 game/app.js       UI rendering and playback
 screenshots/      real renders: live duel, replay, leaderboard, version compare
 test/             node --test suite (10 tests)

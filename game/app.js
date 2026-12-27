@@ -1,4 +1,4 @@
-/* BotArena UI — renders engine logs; all game logic lives in engine.js. */
+/* BotArena UI: live arena, replayFromSeed, round-robin leaderboard, version comparison, developer bot sandbox, duel-log export/import. Renders engine logs; logic in engine.js, bots in bots.js. */
 (function () {
   'use strict';
   var E = window.BotArena, B = window.BotArenaBots;
@@ -168,8 +168,8 @@
 
   /* ---------- ARENA ---------- */
   var arena = { log: null, cursor: 0, timer: null };
-  fillBotSelect($('arenaBotA'), params.a || 'orakel');
-  fillBotSelect($('arenaBotB'), params.b || 'taktik2');
+  fillBotSelect($('arenaBotA'), params.a || 'apex');
+  fillBotSelect($('arenaBotB'), params.b || 'orakel');
   if (params.seed) $('arenaSeed').value = params.seed;
 
   function arenaRender() {
@@ -225,12 +225,14 @@
 
   /* ---------- REPLAY ---------- */
   var replay = { log: null, cursor: 0 };
-  fillBotSelect($('replayBotA'), params.a || 'orakel');
-  fillBotSelect($('replayBotB'), params.b || 'taktik2');
+  fillBotSelect($('replayBotA'), params.a || 'apex');
+  fillBotSelect($('replayBotB'), params.b || 'orakel');
   if (params.seed) $('replaySeed').value = params.seed;
   function replayRender() {
     renderDuel($('replayView'), replay.log, replay.cursor);
     $('replayHash').textContent = 'seed ' + replay.log.seed + ' · hash ' + replay.log.hash;
+    var banner = $('replaySeedBanner');
+    if (banner) banner.innerHTML = 'seed <b>' + esc(replay.log.seed) + '</b> · log hash <b>' + replay.log.hash + '</b>';
     $('rScrub').value = replay.cursor;
     $('rStepLabel').textContent = 'Step ' + replay.cursor + ' / 60';
     renderLogTable($('replayLog'), replay.log, replay.cursor, true);
@@ -273,8 +275,8 @@
   }).join('');
 
   /* ---------- COMPARE ---------- */
-  fillBotSelect($('cmpX'), params.x || 'taktik2');
-  fillBotSelect($('cmpY'), params.y || 'orakel');
+  fillBotSelect($('cmpX'), params.x || 'orakel');
+  fillBotSelect($('cmpY'), params.y || 'apex');
   function runCompare() {
     var x = B.botById($('cmpX').value), y = B.botById($('cmpY').value);
     var preferred = ['sprint', 'marge', 'sniper', 'konstant', 'zufall'];
@@ -365,9 +367,9 @@
     try {
       var fn = new Function('state', $('customBot').value);
       var mine = { id: 'custom', name: 'YourBot', color: '#00c2a8', tagline: 'custom', bid: fn };
-      var log = E.playDuel('arena-42', mine, B.botById('orakel'));
+      var log = E.playDuel('arena-42', mine, B.botById('apex'));
       $('customResult').innerHTML = '<div class="why">' +
-        (log.winnerId === 'custom' ? '👑 YourBot wins ' : log.winnerId ? 'Orakel wins ' : '🤝 Draw ') +
+        (log.winnerId === 'custom' ? '👑 YourBot wins ' : log.winnerId ? 'Apex wins ' : '🤝 Draw ') +
         log.totalA + ' : ' + log.totalB + ' · hash ' + log.hash +
         '<br><span class="muted">Tip: capacity is scarce (24/leg) — margin per unit usually beats winning volume.</span></div>';
     } catch (err) {

@@ -146,6 +146,41 @@
         }
         return best; // null = pass: no bid beats the capacity shadow price
       }
+    },
+    {
+      id: 'apex', name: 'Apex', color: '#ffd166',
+      tagline: 'Orakel v2: tie-aware EV optimiser — models opponent bid fractions and pass rate, prices scarce capacity harder, bids the expected-value maximum.',
+      bid: function (s) {
+        var o = s.order, headroom = o.ceiling - o.cost;
+        if (headroom <= 0 || s.capacityLeft < o.size) return null;
+        // Capacity shadow price per unit (round-robin tuned, fresh-seed verified).
+        var perOrder = s.capacityLeft / Math.max(1, s.ordersLeft);
+        var lambda = 1.5 * Math.max(0, 2.1 - perOrder);
+        var fracs = [], passes = 0, seen = 0;
+        (s.history || []).forEach(function (x) {
+          seen++;
+          if (x.oppBid !== null && x.oppBid !== undefined) {
+            fracs.push((x.oppBid - 3 * x.size) / Math.max(1, x.ceiling - 3 * x.size));
+          } else passes++;
+        });
+        var best = null, bestValue = 0;
+        for (var b = o.cost + 1; b <= o.ceiling; b++) {
+          var f = (b - o.cost) / headroom, pWin;
+          if (fracs.length >= 4) {
+            var above = 0, tie = 0;
+            fracs.forEach(function (x) { if (x > f) above++; else if (x === f) tie++; });
+            // Seat A (seat 0) wins equal bids, so ties count only there.
+            pWin = (above + (s.seat === 0 ? tie : 0) + 5 * (1 - f)) / (fracs.length + 5);
+            // Opponents who pass often leave rich orders uncontested.
+            if (seen >= 4) pWin = Math.min(1, pWin + (passes / seen) * 0.3 * (1 - pWin));
+          } else {
+            pWin = Math.pow(Math.max(0, 1 - f), 1.4); // prior before enough history
+          }
+          var value = (b - o.cost - lambda * o.size) * pWin;
+          if (value > bestValue) { bestValue = value; best = b; }
+        }
+        return best; // null = pass: no bid beats the capacity shadow price
+      }
     }
   ];
 

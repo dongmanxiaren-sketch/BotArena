@@ -31,6 +31,7 @@
 <main>
   <!-- ============ ARENA ============ -->
   <section id="screen-arena" class="screen active">
+    <div class="rulesbar"><b>Rules:</b> 30 delivery orders × 2 legs, seats swapped · order size 1–5 · price ceiling 8–28 · cost 3/unit · capacity 24/leg · <b>lowest valid bid wins</b> (cost &lt; bid ≤ ceiling) · seat A wins ties · winner earns bid − cost</div>
     <div class="panel controls">
       <label>Bot A <select id="arenaBotA"></select></label>
       <div class="vs">VS</div>
@@ -70,6 +71,7 @@
       <button id="replayLoad" class="primary">Load replay</button>
       <span class="hashchip" id="replayHash"></span>
     </div>
+    <div class="seedbanner" id="replaySeedBanner">seed <b>arena-42</b> · log hash <b>—</b></div>
     <p class="muted">A replay is rebuilt from the seed alone: same seed + same bots ⇒ byte-identical duel log and the same hash.
       Step through every order and read exactly why it was won, lost or left unfilled.</p>
     <div id="replayView"></div>
@@ -129,13 +131,13 @@
            Rules: 30 orders per leg, two legs with seats swapped, 24 capacity per leg,
            cost is 3 points per unit, lowest valid bid wins, seat A wins ties.</p>
         <h3>Try a bot right here</h3>
-        <p class="muted small">Write a bid function body, then duel it against Orakel (the opponent-modelling EV bot) on seed <code>arena-42</code>. Runs locally only.</p>
+        <p class="muted small">Write a bid function body, then duel it against Apex (the tie-aware EV champion bot) on seed <code>arena-42</code>. Runs locally only.</p>
         <textarea id="customBot" rows="6" spellcheck="false">const o = state.order;
 if (state.capacityLeft &lt; o.size) return null;
 const headroom = o.ceiling - o.cost;
 if (headroom / o.size &lt; 1.2 &amp;&amp; state.ordersLeft &gt; 6) return null;
 return Math.min(o.ceiling, o.cost + Math.max(1, Math.round(headroom * 0.7)));</textarea>
-        <button id="customRun" class="primary">Duel my bot vs Orakel</button>
+        <button id="customRun" class="primary">Duel my bot vs Apex</button>
         <div id="customResult"></div>
       </div>
       <div class="panel">
